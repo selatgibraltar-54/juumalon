@@ -1,0 +1,10 @@
+<resources>
+    <string name="app_name">poortube</string>
+    <string name="app_tagline">Video Edukatif &amp; Aman untuk Anak Hebat</string>
+    <string name="home_tab">Beranda</string>
+    <string name="explore_tab">Jelajah</string>
+    <string name="favorites_tab">Favorit</string>
+    <string name="parent_tab">Orang Tua</string>
+    <string name="curfew_title">Waktunya Tidur!</string>
+    <string name="curfew_desc">Sudah jam 9 malam. Tubuh dan matamu butuh istirahat agar besok pagi ceria dan bersemangat!</string>
+</resources>

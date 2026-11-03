@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Playful TV antennae -->
+    <path
+        android:strokeColor="#FFE15D"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M48,34 L40,24" />
+    <path
+        android:fillColor="#FFE15D"
+        android:pathData="M39,23m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+    <path
+        android:strokeColor="#FFE15D"
+        android:strokeWidth="3.5"
+        android:strokeLineCap="round"
+        android:pathData="M60,34 L68,24" />
+    <path
+        android:fillColor="#FFE15D"
+        android:pathData="M69,23m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+
+    <!-- Cute Tube Screen Body (White rounded TV) -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M32,34 H76 A12,12 0 0,1 88,46 V72 A12,12 0 0,1 76,84 H32 A12,12 0 0,1 20,72 V46 A12,12 0 0,1 32,34 Z" />
+
+    <!-- Rosy Cheeks -->
+    <path
+        android:fillColor="#FFAAA6"
+        android:pathData="M27,62m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+    <path
+        android:fillColor="#FFAAA6"
+        android:pathData="M81,62m-3,0a3,3 0 1,0 6,0a3,3 0 1,0 -6,0" />
+
+    <!-- Happy Eyes on TV -->
+    <path
+        android:strokeColor="#2C3E50"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M30,52 Q33,48 36,52" />
+    <path
+        android:strokeColor="#2C3E50"
+        android:strokeWidth="2.5"
+        android:strokeLineCap="round"
+        android:pathData="M72,52 Q75,48 78,52" />
+
+    <!-- Play Button Triangle (Bright Red/Coral with rounded corners) -->
+    <path
+        android:fillColor="#FF2E4C"
+        android:pathData="M47,48 L65,59 L47,70 Z" />
+
+    <!-- Happy Star on Top Right -->
+    <path
+        android:fillColor="#FFD13B"
+        android:pathData="M82,28 L84,33 L89,33 L85,36 L86,41 L82,38 L78,41 L79,36 L75,33 L80,33 Z" />
+</vector>

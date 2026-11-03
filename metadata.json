@@ -1,0 +1,6 @@
+{
+  "name": "poortube",
+  "description": "A kid-friendly video platform with educational and wholesome content, 9 PM bedtime curfew, local profiles, and parental controls.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
