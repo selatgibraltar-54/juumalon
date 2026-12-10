@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BAT File 2 EXE</title>
+<style>
+:root{--bg:#f6f7f9;--card:#fff;--text:#16181d;--muted:#666d7a;--accent:#2563eb;--border:#d9dce3;--code:#eef0f4}
+@media (prefers-color-scheme:dark){:root{--bg:#111318;--card:#1a1d24;--text:#e8eaf0;--muted:#9aa1b0;--accent:#5b8cff;--border:#2b303b;--code:#12141a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.5 system-ui,sans-serif;padding:16px}
+.wrap{max-width:720px;margin:auto}
+h1{font-size:1.4rem;margin:.2em 0}
+.card{background:var(--card);border:1px solid var(--border);border-radius:12px;padding:16px;margin:12px 0}
+label{display:block;font-weight:600;margin:10px 0 4px}
+input[type=text],textarea{width:100%;padding:10px;border:1px solid var(--border);border-radius:8px;background:var(--code);color:var(--text);font:inherit}
+textarea{min-height:160px;font-family:ui-monospace,Consolas,monospace;font-size:13px}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button,.btn{background:var(--accent);color:#fff;border:0;border-radius:8px;padding:10px 14px;font:inherit;cursor:pointer}
+button.sec{background:transparent;color:var(--accent);border:1px solid var(--accent)}
+pre{background:var(--code);padding:10px;border-radius:8px;overflow-x:auto;font-size:13px;margin:6px 0}
+.muted{color:var(--muted);font-size:.9rem}
+.chk{display:flex;gap:8px;align-items:center;margin:8px 0}
+#out{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>BAT → EXE</h1>
+<p class="muted">A browser can't compile an .exe by itself. This tool packs your .bat into a tiny C# launcher and gives you a build script that compiles it on Windows using the built-in compiler (no installs needed).</p>
+
+<div class="card">
+<label>Load a .bat file</label>
+<input type="file" id="file" accept=".bat,.cmd,text/plain">
+<label>…or paste the script</label>
+<textarea id="src" placeholder="@echo off&#10;echo Hello!&#10;pause"></textarea>
+<label>EXE name</label>
+<input type="text" id="name" value="MyProgram">
+<div class="chk"><input type="checkbox" id="hide"><label for="hide" style="margin:0;font-weight:400">Hide the console window (for silent scripts)</label></div>
+<div class="row"><button id="gen">Generate</button></div>
+</div>
+
+<div class="card" id="out">
+<b>Done. Next steps (on Windows):</b>
+<ol>
+<li>Download the zip below and extract it (both files must stay in the same folder).</li>
+<li>Double-click <b>build.bat</b>.</li>
+<li>Your <b id="exeName"></b> appears in that folder.</li>
+</ol>
+<div class="row">
+<button id="dlZip">Download build kit (.zip)</button>
+</div>
+<p class="muted" id="dlNote" style="display:none">Downloads aren't available in this view. Open the page in claude.ai to save the files.</p>
+<p class="muted">Or compile manually in that folder:</p>
+<pre id="cmd"></pre>
+<p class="muted">Note: antivirus tools sometimes flag any script-wrapping exe. That's normal for this kind of launcher; only share exes made from scripts you trust.</p>
+</div>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+let cs = "", build = "", exe = "";
+
+$("file").addEventListener("change", e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  const r = new FileReader();
+  r.onload = () => { $("src").value = r.result; if ($("name").value === "MyProgram") $("name").value = f.name.replace(/\.[^.]+$/, ""); };
+  r.readAsText(f);
+});
+
+function toB64(str){
+  const bytes = new TextEncoder().encode(str);
+  let bin = "";
+  for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+  return btoa(bin);
+}
+
+$("gen").onclick = () => {
+  const script = $("src").value;
+  if (!script.trim()) { alert("Add a .bat script first."); return; }
+  const name = ($("name").value.trim() || "MyProgram").replace(/[^\w\- ]/g, "_");
+  const hide = $("hide").checked;
+  exe = name + ".exe";
+  const b64 = toB64(script.replace(/\r?\n/g, "\r\n"));
+  const chunks = b64.match(/.{1,100}/g).map(s => '        "' + s + '"');
+
+  cs = `using System;
+using System.Diagnostics;
+using System.IO;
+using System.Text;
+
+class Program
+{
+    static int Main(string[] args)
+    {
+        string data = string.Concat(
+${chunks.join(",\n")}
+        );
+        string tmp = Path.Combine(Path.GetTempPath(), "b2e_" + Guid.NewGuid().ToString("N") + ".bat");
+        File.WriteAllBytes(tmp, Convert.FromBase64String(data));
+        try
+        {
+            var sb = new StringBuilder();
+            sb.Append("/c \\"\\"" + tmp + "\\"");
+            foreach (string a in args) sb.Append(" \\"" + a.Replace("\\"", "\\\\\\"") + "\\"");
+            sb.Append("\\"");
+            var psi = new ProcessStartInfo("cmd.exe", sb.ToString());
+            psi.UseShellExecute = false;
+            psi.CreateNoWindow = ${hide ? "true" : "false"};
+            psi.WorkingDirectory = Environment.CurrentDirectory;
+            using (var p = Process.Start(psi))
+            {
+                p.WaitForExit();
+                return p.ExitCode;
+            }
+        }
+        finally
+        {
+            try { File.Delete(tmp); } catch { }
+        }
+    }
+}
+`;
+
+  const target = hide ? "winexe" : "exe";
+  build = `@echo off
+setlocal
+set CSC=%WINDIR%\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe
+if not exist "%CSC%" set CSC=%WINDIR%\\Microsoft.NET\\Framework\\v4.0.30319\\csc.exe
+if not exist "%CSC%" (
+  echo .NET Framework compiler not found.
+  pause
+  exit /b 1
+)
+"%CSC%" /nologo /target:${target} /out:"${exe}" Program.cs
+if errorlevel 1 (
+  echo Build failed.
+) else (
+  echo Created ${exe}
+)
+pause
+`.replace(/\n/g, "\r\n");
+
+  $("exeName").textContent = exe;
+  $("cmd").textContent = `%WINDIR%\\Microsoft.NET\\Framework64\\v4.0.30319\\csc.exe /target:${target} /out:${exe} Program.cs`;
+  $("out").style.display = "block";
+  $("out").scrollIntoView({behavior:"smooth"});
+};
+
+// Published pages can only save allowlisted types (.cs/.bat are not), so bundle both files in a zip.
+const CRC = (() => { const t = []; for (let n = 0; n < 256; n++) { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } return t; })();
+function crc32(b){ let c = 0xFFFFFFFF; for (let i = 0; i < b.length; i++) c = CRC[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xFFFFFFFF) >>> 0; }
+
+function makeZip(files){
+  const enc = new TextEncoder(), parts = [], central = [];
+  let offset = 0;
+  for (const f of files) {
+    const name = enc.encode(f.name), data = enc.encode(f.text), crc = crc32(data);
+    const lh = new DataView(new ArrayBuffer(30));
+    lh.setUint32(0, 0x04034b50, true); lh.setUint16(4, 20, true); lh.setUint16(6, 0x0800, true);
+    lh.setUint16(10, 0, true); lh.setUint16(12, 0x21, true);
+    lh.setUint32(14, crc, true); lh.setUint32(18, data.length, true); lh.setUint32(22, data.length, true);
+    lh.setUint16(26, name.length, true);
+    parts.push(new Uint8Array(lh.buffer), name, data);
+    const ch = new DataView(new ArrayBuffer(46));
+    ch.setUint32(0, 0x02014b50, true); ch.setUint16(4, 20, true); ch.setUint16(6, 20, true); ch.setUint16(8, 0x0800, true);
+    ch.setUint16(14, 0x21, true);
+    ch.setUint32(16, crc, true); ch.setUint32(20, data.length, true); ch.setUint32(24, data.length, true);
+    ch.setUint16(28, name.length, true); ch.setUint32(42, offset, true);
+    central.push(new Uint8Array(ch.buffer), name);
+    offset += 30 + name.length + data.length;
+  }
+  const cdSize = central.reduce((s, p) => s + p.length, 0);
+  const end = new DataView(new ArrayBuffer(22));
+  end.setUint32(0, 0x06054b50, true); end.setUint16(8, files.length, true); end.setUint16(10, files.length, true);
+  end.setUint32(12, cdSize, true); end.setUint32(16, offset, true);
+  return new Blob([...parts, ...central, new Uint8Array(end.buffer)], {type: "application/zip"});
+}
+
+let downloads = null;
+if (window.claude && claude.use) {
+  claude.use("downloads").then(d => { downloads = d; if (!d) $("dlNote").style.display = "block"; }).catch(() => { $("dlNote").style.display = "block"; });
+} else {
+  $("dlNote").style.display = "block";
+}
+
+$("dlZip").onclick = async () => {
+  if (!downloads) { $("dlNote").style.display = "block"; return; }
+  try {
+    await downloads.save({
+      filename: exe.replace(/\.exe$/i, "") + "-build-kit.zip",
+      data: makeZip([{name: "Program.cs", text: cs}, {name: "build.bat", text: build}])
+    });
+  } catch (e) {
+    if (!e || e.code !== "declined") $("dlNote").style.display = "block";
+  }
+};
+</script>
+</body>
+</html>
